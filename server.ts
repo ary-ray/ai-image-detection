@@ -47,7 +47,7 @@ async function startServer() {
     try {
       const { email, password } = req.body;
       const user = db.findUserByEmail(email);
-      if (!user || (user.passwordHash !== password && password !== 'demo123')) {
+      if (!user || (user.passwordHash !== password )) {
         return res.status(401).json({ error: 'Invalid email or password.' });
       }
       const { passwordHash: _, ...safeUser } = user;
@@ -65,17 +65,24 @@ async function startServer() {
 
   app.post('/api/auth/logout', (_req: Request, res: Response) => res.json({ message: 'Logged out' }));
 
-  app.post('/api/detect/analyze', (req: Request, res: Response) => {
+ app.post('/api/detect/analyze', async (req: Request, res: Response) => {
     try {
-      const { imageBase64, imageName, preferredModel } = req.body;
+      const { imageBase64, imageName } = req.body;
       const userId = getAuthUserId(req);
       if (!imageBase64) return res.status(400).json({ error: 'No image provided.' });
 
       const fileName = imageName || `upload_${Date.now()}.jpg`;
-      const prepResult = validateAndPreprocess(imageBase64, fileName);
+      const prepResult = validateAndPreprocess(imageBase64, fileName); // format check only
       if (!prepResult.valid) return res.status(400).json({ error: prepResult.error });
 
-      const inference = runCNNInference(fileName, imageBase64, preferredModel);
+      let inference;
+      try {
+        inference = await runCNNInference(imageBase64);
+      } catch (err: any) {
+        const status = err.message.startsWith('Model service') ? 503 : 400;
+        return res.status(status).json({ error: err.message });
+      }
+
       const record: AnalysisRecord = {
         id: `rec_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         userId,
@@ -85,9 +92,9 @@ async function startServer() {
         confidence: inference.confidence,
         analysisDate: new Date().toISOString(),
         modelUsed: inference.modelUsed,
-        preprocessingTimeMs: prepResult.preprocessingDurationMs,
+        preprocessingTimeMs: inference.preprocessingTimeMs,
         inferenceTimeMs: inference.inferenceTimeMs,
-        tensorDimensions: prepResult.targetResolution,
+        tensorDimensions: '224 × 224 (RGB)',
         indicators: inference.indicators,
         camHeatmapData: inference.camHeatmapData,
       };
@@ -98,6 +105,8 @@ async function startServer() {
       return res.status(500).json({ error: err.message });
     }
   });
+
+
 
   app.get('/api/detect/records', (req: Request, res: Response) => {
     const records = db.getRecordsByUserId(getAuthUserId(req));
