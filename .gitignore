@@ -5,7 +5,7 @@ dist/
 .vscode/
 __pycache__/
 *.pyc
-*.pth
+
 __MACOSX/
 .DS_Store
-python_pipeline/Real/
+
