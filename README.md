@@ -85,3 +85,8 @@ To launch the Python Flask inference API:
 ```bash
 python python_pipeline/flask_app.py
 ```
+## Step 4 Evaluation & Model Status
+
+- *Current Model & Evaluation Status:* Step 4 evaluation records, training logs, benchmark summary, and evaluation CSVs have been added, with an external test accuracy of *65%*.
+- *Large Files (Google Drive):* Files exceeding GitHub's 25MB per-file upload limit are hosted on Google Drive (shared with Anyone with the link – Viewer): [Add Google Drive link here if applicable].
+- *Assistance & AI Disclosure:* AI tools and assistant support were used to organize Step 4 tasks, resolve GitHub upload/pull request steps, and draft documentation; all submitted files and evaluation results were reviewed and verified.
